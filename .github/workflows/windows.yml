@@ -1,0 +1,47 @@
+name: Windows preview
+on:
+  push:
+    branches: [main, desktop/windows-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - run: npm run test:ui
+      - run: rustup default stable
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --release --features tauri/custom-protocol
+      - run: npm run package:windows
+      - name: Verify both installers and record their hashes
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path installers
+          foreach ($type in 'exe','msi') {
+            $files = @(Get-ChildItem src-tauri/target/release/bundle -Recurse -Filter "*.$type" -File)
+            if ($files.Count -ne 1 -or $files[0].Length -lt 100000) { throw "Missing or ambiguous $type installer" }
+            Copy-Item $files[0].FullName installers
+            $hash = (Get-FileHash $files[0].FullName -Algorithm SHA256).Hash
+            "$hash  $($files[0].Name)" | Out-File -Append -Encoding ascii installers/SHA256SUMS.txt
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Nexus-Desktop-Windows-x64-preview-unsigned
+          path: installers/
+          if-no-files-found: error
+          retention-days: 14

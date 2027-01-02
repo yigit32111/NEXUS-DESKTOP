@@ -2,96 +2,79 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
+// Serve the built connection page and intercept every Nexus request. These
+// fixtures stand in for web routes, never real accounts or the live backend.
+const site = "https://nexus-ifn5.onrender.com";
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+const start = server.resolvedUrls.local[0];
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const page = await browser.newPage({ viewport: { width: 1216, height: 800 } });
-  page.setDefaultTimeout(6000);
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => {
-    // Exercise the packaged interface and Tauri channel, without a model or account.
-    window.isTauri = true;
-    window.fixture = { models: [], requests: [], cloud: 0 };
-    let pending;
-    window.__TAURI_INTERNALS__ = {
-      transformCallback() {
-        return 1;
-      },
-      invoke: async (command, args) => {
-        const f = window.fixture;
-        if (command === "available_models") return f.models;
-        if (command === "open_cloud") {
-          f.cloud++;
-          return;
-        }
-        if (command === "send_message") {
-          f.requests.push(args.messages);
-          args.delta.onmessage("Yazılıyor");
-          if (f.hold)
-            return new Promise((_, reject) => {
-              pending = reject;
-            });
-          return "Yanıt **tamamlandı** ![görsel](https://example.invalid/image.png)";
-        }
-        if (command === "stop_generation") {
-          pending("Yanıt durduruldu.");
-          return;
-        }
-        throw Error(command);
-      },
-    };
+  const context = await browser.newContext({
+    viewport: { width: 1240, height: 820 }, locale: "tr-TR", reducedMotion: "no-preference",
   });
-  const screenshot = async (name) => {
-    if (process.env.CAPTURE_UI) await page.screenshot({ path: "test-results/" + name + ".png" });
-  };
-  const btn = (name) => page.getByRole("button", { name, exact: true });
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.getByText("Yerel model kur", { exact: true }).waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  await screenshot("welcome");
-  await page.locator("header .cloud").click();
-  assert.equal(await page.evaluate(() => window.fixture.cloud), 1);
-  await page.getByText("Yerel model kur", { exact: true }).click();
-  await page.evaluate(() => (window.fixture.models = ["sample:latest", "qwen3:1.7b"]));
-  await btn("Listeyi yenile").click();
-  const box = page.getByLabel("Mesaj", { exact: true });
-  await box.waitFor();
-  await page.getByLabel("Yerel model", { exact: true }).selectOption("qwen3:1.7b");
-  await screenshot("home");
-  await btn("Plan oluştur").click();
-  assert.match(await box.inputValue(), /haftalık/);
-  await box.fill("İstanbul");
-  await box.press("Enter");
-  await page.getByText("tamamlandı", { exact: true }).waitFor();
-  assert.equal(await page.locator('article img:not([src="/nexus.svg"])').count(), 0);
-  assert.equal(await page.evaluate(() => localStorage.length), 0);
-  await page.evaluate(() => (window.fixture.hold = true));
-  await box.fill("Durdurulacak");
-  await box.press("Enter");
-  await page.getByText("Yazılıyor", { exact: true }).waitFor();
-  await page.getByTitle("Durdur").click();
-  await page.getByText("Yanıt durduruldu.").waitFor();
-  await page.evaluate(() => (window.fixture.hold = false));
-  await btn("Tekrar dene").click();
-  await page.locator("article .markdown strong").nth(1).waitFor();
-  assert.equal(await page.evaluate(() => window.fixture.requests[2].length), 3);
-  await btn("Ayarlar").click();
-  await page.getByRole("checkbox").check();
-  await btn("Kapat").click();
-  await page.reload();
-  await page.getByText("Nexus’a hoş geldin").waitFor();
-  await page.getByLabel("Sohbetlerde ara").fill("istanbul");
-  await page.locator("nav button").first().click();
-  await page.setViewportSize({ width: 820, height: 600 });
-  await screenshot("narrow");
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await page.getByTitle("Sohbeti sil").click();
-  await btn("Sil").click();
-  assert.equal(await page.locator("nav button").count(), 0);
+  await context.addInitScript({ path: "src/login.js" });
+  const errors = [], unexpected = [];
+  await context.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === new URL(start).origin) return route.continue();
+    if (url.origin !== site) {
+      unexpected.push(url.origin);
+      return route.abort();
+    }
+    if (url.pathname === "/login") {
+      if ((await route.request().allHeaders()).cookie?.includes("signed-in=1"))
+        // Playwright routes only the first hop of an HTTP redirect. Use a
+        // document redirect so the workspace stays intercepted as well.
+        return route.fulfill({ contentType: "text/html", body: '<script>location.replace("/")</script>' });
+      return route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<!doctype html><main class="auth-shell nexus-auth-redesign">
+          <div class="auth-showcase"><div class="auth-ribbon"></div></div>
+          <section class="auth-card"><form class="auth-form" method="post" action="/">
+            <label>E-posta<input type="email" required></label>
+            <label>Şifre<input type="password" required></label>
+            <button class="auth-submit">Giriş yap</button>
+          </form></section></main>`,
+      });
+    }
+    return route.fulfill({ contentType: "text/html; charset=utf-8",
+      body: '<main><h1>Sohbet</h1><a href="/workspace">Çalışma</a><a href="/login">Çıkış</a></main>' });
+  });
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(8000);
+  const launch = async () => page.goto(start, { waitUntil: "commit" });
+
+  await launch();
+  await page.waitForURL(site + "/login");
+  const card = page.locator(".auth-card");
+  const entry = () => card.evaluate(el => getComputedStyle(el).animationName);
+  assert.equal(await entry(), "nx-entry");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("nexus:intro:seen")), "1");
+  await page.getByLabel("E-posta").fill("test@example.invalid");
+  await page.getByLabel("Şifre").fill("dummy-value");
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await page.waitForURL(site + "/");
+  await page.getByText("Çalışma").click();
+  await page.waitForURL(site + "/workspace");
+  assert.equal(await page.evaluate(() => document.adoptedStyleSheets.length), 0);
+
+  await page.setViewportSize({ width: 740, height: 560 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByText("Çıkış").click();
+  await page.waitForURL(site + "/login");
+  assert.equal(await entry(), "none");
+  await page.getByLabel("E-posta").waitFor();
+
+  await context.addCookies([{ name: "signed-in", value: "1", url: site }]);
+  await launch();
+  await page.waitForURL(site + "/");
+  await page.getByRole("heading", { name: "Sohbet" }).waitFor();
+  assert.equal(context.pages().length, 1);
+  assert.deepEqual(unexpected, []);
   assert.deepEqual(errors, []);
-  console.log("Desktop UI passed: first start, cloud, local, stop, retry, history, search and delete");
+  console.log("Passed: automatic sign-in page, form, workspace, reduced motion, logout, session resume.");
 } finally {
   await browser?.close();
   await server.close();

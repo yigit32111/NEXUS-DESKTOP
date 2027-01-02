@@ -10,30 +10,42 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{
-      "label": "main",
-      "title": "Nexus Desktop",
-      "width": 1216,
-      "height": 800,
-      "minWidth": 820,
-      "minHeight": 600,
-      "center": true,
-      "dragDropEnabled": false,
-      "backgroundColor": "#111111"
-    }],
+    "windows": [
+      {
+        "label": "main",
+        "title": "Nexus Desktop",
+        "width": 1240,
+        "height": 820,
+        "minWidth": 740,
+        "minHeight": 560,
+        "center": true,
+        "dragDropEnabled": false,
+        "backgroundColor": "#090909",
+        "create": false
+      }
+    ],
     "security": {
-      "capabilities": ["local-desktop"],
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
+      "capabilities": [],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
-    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["Turkish", "English"],
+        "languages": [
+          "Turkish",
+          "English"
+        ],
         "displayLanguageSelector": true
       }
     }

@@ -1,34 +1,32 @@
 # Nexus Desktop
 
-Windows 11 x64 için **0.1.0 önizleme**. Tauri 2, WebView2, React, TypeScript ve Rust ile geliştiriliyor. Ana web projesi [yigit32111/nexus](https://github.com/yigit32111/nexus).
+Windows 11 x64 için **0.2.0 önizleme**. [Nexus](https://github.com/yigit32111/nexus) hesabını tek bir WebView2 penceresinde kullan.
 
-## Kullanım
+## Giriş
 
-- **Nexus Bulut** mevcut Nexus hesabını ayrı bir pencerede açar. Web sürümünün oturumu ve özellikleri kullanılır. Bağlantı gerekir. Bu pencere yalnız Nexus adresinde gezinir, açılır pencereler kapalıdır. Başka site gerektiren işlemler için tarayıcıyı kullan.
-- **Yerel sohbet** için [Ollama](https://ollama.com/download/windows) kur ve bir sohbet modeli indir. Örneğin PowerShell’de `ollama pull qwen3:1.7b` çalıştır. Uygulamada **Yerel modeller → Listeyi yenile** seçeneğini kullan. Model indirme ve donanım gereksinimleri Ollama’ya bağlıdır.
-- Enter gönderir, Shift+Enter yeni satır açar. Ctrl+N yeni sohbet, Ctrl+K arama açar. Yanıt üretimini durdurabilir, kesilen yanıtı yeniden deneyebilir ve metni kopyalayabilirsin.
-- Geçmiş varsayılan olarak bellektedir. **Ayarlar** bölümünde saklamayı açarsan sohbetler o Windows profilinin WebView2 deposunda düz metin olarak tutulur. Ortak bilgisayarda bu seçeneği kapalı tut. Kapatma onayı yerel sohbetleri ve taslakları temizler. Bulut oturumunu sonlandırmak için bulut penceresinden çıkış yap.
+Uygulamayı açtığında [Nexus’un giriş formu](https://nexus-ifn5.onrender.com/login) otomatik olarak gelir. E-posta adresin ve şifrenle giriş yapabilirsin. Aynı form üzerinden hesap oluşturabilir veya şifreni sıfırlayabilirsin. Geçerli bir masaüstü oturumun varsa doğrudan çalışma alanın açılır. Ortak bilgisayarda uygulamayı kapatmadan önce hesabından çıkış yap.
 
-## Sınırlar
+Sohbetler, modeller, hafıza, araştırma, dosyalar, Çalışma, yönetim paneli ve diğer web özellikleri hesabının planına ve yetkilerine göre açılır. Mikrofon gibi özellikler Windows ve WebView2 izinlerine bağlıdır. İnternet bağlantısı gerekir. Çevrimdışı başlatırsan bağlantı geldiğinde uygulama yeniden dener.
 
-Uygulama yerel mesajları Nexus Bulut’a iletmez. Rust, Ollama için yalnız `http://127.0.0.1:11434` adresini kullanır. HTTP yönlendirmeleri ve sistem proxy’si bu bağlantıda kapalıdır. Model listesi ve model bilgisi her gönderimde kontrol edilir. Uzak olduğu bildirilen modeller reddedilir. Yerel servisin güvenilir olması gerekir. [Ollama’nın tamamen yerel modu](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) için `OLLAMA_NO_CLOUD=1` ayarı kullanılabilir.
+**0.1.0’dan yükseltme** — Yerel model desteği ve ayrı bulut penceresi kaldırıldı. Eski yerel konuşmalar otomatik taşınmaz veya silinmez. Bu sürüm onları görüntülemez. Gerekli konuşmaları yükseltmeden önce eski sürümden kopyala.
 
-İstekler son 15 tamamlanmış soru ve yanıt çifti ile yeni mesajdan oluşur. Toplam UTF-8 metni 256 KiB ile sınırlıdır. Eski çiftler gerektiğinde bağlamdan çıkar. Eksik yanıtlar yeni isteğe eklenmez. Model çıktısındaki HTML, bağlantı hedefleri ve harici görseller çalıştırılmaz.
+## Nasıl çalışır?
 
-Yalnız yerel `main` penceresi dört uygulama komutuna erişebilir. Bulut penceresine yerel komut, dosya sistemi veya kabuk izni verilmez. Bulut ve yerel sohbetler arasında otomatik aktarım yoktur. Yerel sağlayıcı anahtar kasası, masaüstüne özgü PKCE, imzalı güncelleme ve çevrimdışı bulut kullanımı bu sürümün kapsamı dışındadır.
+- Paket içindeki sayfa yalnızca bağlantı durumunu gösterir ve beklemeden giriş adresine yönlendirir. Giriş, kayıt, parola sıfırlama ve oturum yönetimi doğrudan Nexus web uygulamasında çalışır.
+- Masaüstü, web’in tanıtım videosunu oturum süresince atlar. Giriş ekranının animasyonları Windows’un hareket azaltma tercihini izler.
+- Ana pencere Nexus adresinde kalır. Yeni sekme isteyen HTTPS kaynak bağlantıları kullanıcı tıklamasıyla varsayılan tarayıcıya gider. Uygulama uzak sayfaya yerel komut, dosya sistemi veya kabuk izni vermez.
+- Dosya seçimi, sürükleyip bırakma ve indirme WebView2 üzerinden çalışır. Uygulama tek örnek çalışır. Yeniden başlatıldığında mevcut pencere öne gelir.
 
-## Windows’ta geliştirme
+## Geliştirme ve paketleme
 
-[Windows için Tauri önkoşullarını](https://v2.tauri.app/start/prerequisites/), Microsoft C++ Build Tools, WebView2, Rust stable MSVC ve Node.js 24 kur. Depo kökünde çalıştır.
+[Windows için Tauri önkoşullarını](https://v2.tauri.app/start/prerequisites/), Microsoft C++ Build Tools, WebView2, Rust stable MSVC ve Node.js 24 kur. Sağlayıcı anahtarı veya veritabanı parolası gerekmez.
 
 ```powershell
 npm ci
 npm run desktop
 ```
 
-`npm run dev` yalnız tarayıcı arayüzünü açar. Yerel model bağlantısı masaüstü uygulamasında etkinleşir. Derleme için sunucu veya sağlayıcı anahtarı gerekmez.
-
-### Test ve paketleme
+`npm run dev` yalnızca bağlantı sayfasını sunar. Masaüstü stilleri ve pencere davranışını görmek için `npm run desktop` kullan.
 
 ```powershell
 npm test
@@ -39,6 +37,6 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run package:windows
 ```
 
-Kurulum paketleri `src-tauri/target/release/bundle/nsis` ve `src-tauri/target/release/bundle/msi` altında oluşturulur. [Windows derlemesi](https://github.com/yigit32111/nexus-desktop/actions/workflows/windows.yml) aynı kontrolleri ve paketlemeyi çalıştırır. Başarılı çalışmalarda iki kurucu ve SHA-256 değerleri 14 gün saklanır.
+Arayüz testleri örnek web yanıtları kullanır ve canlı hesaba bağlanmaz. Windows'ta sürüm kontrolü için yeni oturum, tekrar açılış, çıkış, parola sıfırlama, mikrofon, dosya ekleme, indirme ve kaynak bağlantılarını ayrıca dene.
 
-Bu bir geliştirme önizlemesidir. Kurucular kod imzası içermez. Yayından önce temiz Windows 11 üzerinde kurulum, giriş ve çıkış, gerçek model ile akış, yükseltme ve kaldırma testleri ile kod imzalama gerekir. Tarayıcı testi yapay IPC verisi, Rust testi geçici bir yerel HTTP sunucusu kullanır.
+Kurucular `src-tauri/target/release/bundle/nsis` ve `src-tauri/target/release/bundle/msi` altında oluşur. [Windows derlemesi](https://github.com/yigit32111/NEXUS-DESKTOP/actions/workflows/windows.yml) başarılı olursa iki kurucu ve SHA-256 değerleri 14 gün saklanır. Önizleme kurucuları kod imzası içermez.

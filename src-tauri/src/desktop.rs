@@ -94,6 +94,10 @@ pub fn refresh(window: &WebviewWindow, focus: bool) -> tauri::Result<()> {
     ))
 }
 
+pub fn suspend_voice(window: &WebviewWindow) {
+    let _ = window.eval("window.dispatchEvent(new Event('nexus:voice-suspend'))");
+}
+
 fn apply(window: &WebviewWindow, action: &str) -> tauri::Result<()> {
     let Some(controls) = window.try_state::<Controls>() else {
         return Ok(());
@@ -101,11 +105,12 @@ fn apply(window: &WebviewWindow, action: &str) -> tauri::Result<()> {
     match action {
         "show" => show(window)?,
         "hide" => {
+            suspend_voice(window);
             return if controls.tray {
                 window.hide()
             } else {
                 window.minimize()
-            }
+            };
         }
         "alerts" => window
             .state::<Mutex<Alerts>>()

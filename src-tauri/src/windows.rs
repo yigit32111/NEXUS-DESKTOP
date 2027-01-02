@@ -95,12 +95,24 @@ pub fn run() {
                 .initialization_script(include_str!("../../src/login.js"))
                 .initialization_script(include_str!("../../src/desktop.js"))
                 .initialization_script(include_str!("../../src/research.js"))
+                .initialization_script(include_str!("../../src/live.js"))
                 .on_page_load(|window, payload| {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         let _ = desktop::refresh(&window, false);
                     }
                 })
                 .build()?;
+            let lifecycle = app.handle().clone();
+            window.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Resized(_)) {
+                    use tauri::Manager;
+                    if let Some(main) = lifecycle.get_webview_window("main") {
+                        if main.is_minimized().unwrap_or(false) {
+                            desktop::suspend_voice(&main);
+                        }
+                    }
+                }
+            });
             window.with_webview(move |view| {
                 if install_links(view, handle).is_err() {
                     eprintln!("Nexus Desktop could not enable external links.");

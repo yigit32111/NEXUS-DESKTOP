@@ -1,6 +1,6 @@
 # Nexus Desktop
 
-Windows 11 x64 için **0.4.0 önizleme**. [Nexus](https://github.com/yigit32111/nexus) hesabını tek bir WebView2 penceresinde kullan.
+Windows 11 x64 için **0.5.0 önizleme**. [Nexus](https://github.com/yigit32111/nexus) hesabını tek bir WebView2 penceresinde kullan.
 
 ## Masaüstü araçları
 
@@ -13,7 +13,7 @@ Sohbet ekranında sol üstteki monitör simgesine tıkla. **Masaüstü** menüs�
 | Ctrl + Shift + F | Odak modunda kenar çubuğunu ve başlangıç önerilerini gizler. Esc ile çıkabilirsin. |
 | Ctrl + Shift + S | Ekran asistanını aç. İzin verdiğin ekranın veya pencerenin tek karesi hakkında soru sor. |
 | Ctrl + Shift + Y | Akıllı panoda kopyaladığın metni açıkla, özetle veya altı dilden birine çevir. |
-| Ctrl + Shift + M | Nexus Live sesli görüşmesini başlat veya bitir. |
+| Ctrl + Shift + M | Nexus Live ekranını aç veya görüşmeyi bitir. |
 | Ctrl + Shift + O | Klasör seç, belgeleri ara ve seçtiğin içerikleri birlikte analiz et. |
 
 Ctrl + Alt + Boşluk genel kısayoldur. Diğer kısayollar Nexus penceresi öndeyken çalışır.
@@ -21,6 +21,16 @@ Ctrl + Alt + Boşluk genel kısayoldur. Diğer kısayollar Nexus penceresi önde
 Hızlı sohbet aynı pencereyi, sohbeti ve taslağı kullanır. Alt çubukta sabitleme, ekran görüntüsü, dosya seçimi ve eski boyuta dönme seçenekleri bulunur. Başka bir uygulama genel kısayolu kullanıyorsa hızlı sohbeti menüden açabilirsin.
 
 **Tepsiye gizle** uygulamayı çalışır durumda tutar. Windows bildirim alanındaki Nexus simgesine tıklayarak pencereyi göster veya sağ tıklayarak pencere seçeneklerine ulaş. Tepsi simgesi oluşturulamazsa uygulama simge durumuna küçülür. Tamamen kapatmak için pencereyi kapat veya tepsi menüsünde **Nexus’tan çık** seçeneğini kullan.
+
+## Nexus Live ile sürekli konuşma
+
+1. Sohbet modunda **Ctrl + Shift + M** tuşlarına bas. Mikrofon başlangıçta kapalıdır.
+2. **Ses ayarları** bölümünde dili, sesi, okuma hızını ve ne kadar duraklayınca mesajın gönderileceğini seçebilirsin.
+3. **Sürekli konuşma** açıkken **Mikrofonu aç** düğmesine bas. İzin istenirse onayla. Konuşman duraklayınca kesinleşen metin mevcut sohbete gönderilir. Yanıt seslendirilir ve yeniden konuşabilirsin. Sessizlikte yeni mesaj gönderilmez.
+4. **Sesle araya gir** açıksa Nexus yanıt verirken mikrofon da açıktır. Konuşmaya başladığında yeni sözlerin algılanınca önceki yanıt kesilir. Hoparlör sesinin soru sanılmasını önlemek için kulaklık kullan. Bu seçeneği kapatırsan yanıt bitene kadar mikrofon durur. **Yanıtı kes** düğmesiyle de araya girebilirsin.
+5. Dinleme açıkken **“Nexus sessize al”** veya **“Nexus görüşmeyi bitir”** diyebilirsin. Sessize aldıktan sonra tekrar başlatmak için mikrofon düğmesini kullan. Pencereyi küçültmek veya tepsiye gizlemek de görüşmeyi sessize alır.
+
+Ses tanıma ve seslendirme WebView2’nin sunduğu ses servislerine bağlıdır. Konuşmalar bu servisler tarafından çevrimiçi işlenebilir. Nexus’a gönderilen mesajlara normal model ve kullanım limitleri uygulanır. İzin veya bağlantı hatasında dinleme durur. **Sürekli konuşma** seçeneğini kapatıp standart Nexus Live’ı da kullanabilirsin.
 
 ## Asistanlar ve bildirimler
 
@@ -67,6 +77,6 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run package:windows
 ```
 
-Arayüz testleri örnek web yanıtları ve yapay bir video karesi kullanır. Canlı hesaba bağlanmaz ve bilgisayar ekranını yakalamaz. Windows’ta sürüm kontrolü için yeni oturum, tekrar açılış, çıkış, parola sıfırlama, mikrofon, dosya ekleme, indirme ve kaynak bağlantılarını ayrıca dene. Tepsi simgesini, başka bir uygulamadan hızlı sohbeti açmayı, ikinci monitörde pencere düzenlerini ve WebView2 ekran seçicisini de kontrol et.
+Arayüz testleri örnek web yanıtları, yapay bir video karesi ve simüle edilmiş konuşma tanıma olayları kullanır. Canlı hesaba bağlanmaz, mikrofonu veya ekranı kaydetmez. Windows’ta kulaklık ve hoparlörle üç turluk görüşme yap. Bir dakika sessiz kalıp yeniden konuşmayı, söz kesmeyi, sessize almayı ve tepsiye gizledikten sonra mikrofonun kapandığını kontrol et. Windows’ta sürüm kontrolü için yeni oturum, tekrar açılış, çıkış, parola sıfırlama, mikrofon, dosya ekleme, indirme ve kaynak bağlantılarını ayrıca dene. Tepsi simgesini, başka bir uygulamadan hızlı sohbeti açmayı, ikinci monitörde pencere düzenlerini ve WebView2 ekran seçicisini de kontrol et.
 
 Kurucular `src-tauri/target/release/bundle/nsis` ve `src-tauri/target/release/bundle/msi` altında oluşur. [Windows derlemesi](https://github.com/yigit32111/NEXUS-DESKTOP/actions/workflows/windows.yml) başarılı olursa iki kurucu ve SHA-256 değerleri 14 gün saklanır. Önizleme kurucuları kod imzası içermez.

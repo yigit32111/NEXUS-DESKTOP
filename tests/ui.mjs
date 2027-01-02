@@ -1,3 +1,4 @@
+import { checkLive } from "./live-ui.mjs";
 import { checkDesktop } from "./desktop-ui.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -77,6 +78,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("Passed: automatic sign-in page, form, workspace, reduced motion, logout, session resume.");
   await checkDesktop(browser, site);
+  await checkLive(browser, site);
 } finally {
   await browser?.close();
   await server.close();

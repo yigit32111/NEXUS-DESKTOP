@@ -28,6 +28,26 @@ pub fn browser_link(source: &Url, target: &Url, clicked: bool) -> bool {
         && target.password().is_none()
 }
 
+// Only these window controls can be requested via a user-activated
+// WebView2 popup from the authenticated workspace. No command parameters.
+pub fn window_action<'a>(source: &Url, target: &'a Url, clicked: bool) -> Option<&'a str> {
+    if !clicked
+        || !nexus(source)
+        || !matches!(source.path(), "/" | "/workspace")
+        || !nexus(target)
+        || target.path() != "/"
+        || target.query().is_some()
+    {
+        return None;
+    }
+    let action = target.fragment()?.strip_prefix("nx-desktop-")?;
+    matches!(
+        action,
+        "pin" | "quick" | "restore" | "left" | "right" | "hide"
+    )
+    .then_some(action)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,6 +105,24 @@ mod tests {
             "http://example.com",
         ] {
             assert!(!browser_link(&source, &url(blocked), true), "{blocked}");
+        }
+    }
+
+    #[test]
+    fn desktop_actions_require_a_workspace_click_and_exact_name() {
+        let chat = url("https://nexus-ifn5.onrender.com/");
+        let pin = url("https://nexus-ifn5.onrender.com/#nx-desktop-pin");
+        assert_eq!(window_action(&chat, &pin, true), Some("pin"));
+        assert!(window_action(&chat, &pin, false).is_none());
+        assert!(window_action(&url("https://nexus-ifn5.onrender.com/login"), &pin, true).is_none());
+        assert!(window_action(&url("https://example.com/"), &pin, true).is_none());
+        for other in [
+            "https://example.com/#nx-desktop-pin",
+            "https://nexus-ifn5.onrender.com/#nx-desktop-quit",
+            "https://nexus-ifn5.onrender.com/#nx-desktop-quick?cmd=1",
+            "https://nexus-ifn5.onrender.com/?x=1#nx-desktop-hide",
+        ] {
+            assert!(window_action(&chat, &url(other), true).is_none());
         }
     }
 }

@@ -7,6 +7,8 @@ mod layout;
 #[cfg(any(windows, test))]
 mod policy;
 #[cfg(windows)]
+mod research;
+#[cfg(windows)]
 mod windows;
 
 #[cfg(windows)]

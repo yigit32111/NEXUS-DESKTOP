@@ -28,6 +28,12 @@ pub fn browser_link(source: &Url, target: &Url, clicked: bool) -> bool {
         && target.password().is_none()
 }
 
+pub fn research_completion(source: &Url, message: &str) -> bool {
+    nexus(source)
+        && matches!(source.path(), "/" | "/workspace")
+        && message.trim() == r#"["nexus-research-done"]"#
+}
+
 // Only these window controls can be requested via a user-activated
 // WebView2 popup from the authenticated workspace. No command parameters.
 pub fn window_action<'a>(source: &Url, target: &'a Url, clicked: bool) -> Option<&'a str> {
@@ -43,7 +49,7 @@ pub fn window_action<'a>(source: &Url, target: &'a Url, clicked: bool) -> Option
     let action = target.fragment()?.strip_prefix("nx-desktop-")?;
     matches!(
         action,
-        "pin" | "quick" | "restore" | "left" | "right" | "hide"
+        "pin" | "quick" | "restore" | "left" | "right" | "hide" | "alerts"
     )
     .then_some(action)
 }
@@ -106,6 +112,23 @@ mod tests {
         ] {
             assert!(!browser_link(&source, &url(blocked), true), "{blocked}");
         }
+    }
+
+    #[test]
+    fn research_event_accepts_only_the_fixed_signal_from_nexus() {
+        let done = r#"["nexus-research-done"]"#;
+        let main = url("https://nexus-ifn5.onrender.com/workspace");
+        assert!(research_completion(&main, done));
+        assert!(!research_completion(&url("https://example.org/"), done));
+        assert!(!research_completion(
+            &url("https://nexus-ifn5.onrender.com/login"),
+            done
+        ));
+        assert!(!research_completion(
+            &main,
+            r#"["nexus-research-done","msg"]"#
+        ));
+        assert!(!research_completion(&main, "nexus-research-done"));
     }
 
     #[test]

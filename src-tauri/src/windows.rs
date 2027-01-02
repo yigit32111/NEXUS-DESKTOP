@@ -1,6 +1,7 @@
 use crate::{
     desktop,
-    policy::{browser_link, navigation, window_action},
+    policy::{browser_link, navigation, research_completion, window_action},
+    research,
 };
 use ::windows::{
     core::{Interface, BOOL, HSTRING, PWSTR},
@@ -11,7 +12,7 @@ use tauri::WebviewWindowBuilder;
 use url::Url;
 use webview2_com::{
     take_pwstr, Microsoft::Web::WebView2::Win32::ICoreWebView2NewWindowRequestedEventArgs3,
-    NewWindowRequestedEventHandler,
+    NewWindowRequestedEventHandler, WebMessageReceivedEventHandler,
 };
 
 // Tauri's cross-platform popup event doesn't expose the user gesture or source
@@ -26,6 +27,24 @@ fn install_links(
     unsafe {
         let webview = view.controller().CoreWebView2()?;
         let mut token = 0;
+        let notifier = app.clone();
+        webview.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut uri = PWSTR::null();
+                args.Source(&mut uri)?;
+                let Ok(source) = Url::parse(&take_pwstr(uri)) else {
+                    return Ok(());
+                };
+                let mut json = PWSTR::null();
+                args.WebMessageAsJson(&mut json)?;
+                if research_completion(&source, &take_pwstr(json)) {
+                    research::completed(&notifier);
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
         webview.add_NewWindowRequested(
             &NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
@@ -75,6 +94,7 @@ pub fn run() {
                 .on_navigation(navigation)
                 .initialization_script(include_str!("../../src/login.js"))
                 .initialization_script(include_str!("../../src/desktop.js"))
+                .initialization_script(include_str!("../../src/research.js"))
                 .on_page_load(|window, payload| {
                     if payload.event() == tauri::webview::PageLoadEvent::Finished {
                         let _ = desktop::refresh(&window, false);

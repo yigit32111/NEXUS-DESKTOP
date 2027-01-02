@@ -1,4 +1,5 @@
 use crate::layout::{Layout, Rect};
+use crate::research::Alerts;
 use std::sync::Mutex;
 use tauri::{
     menu::{CheckMenuItem, MenuBuilder},
@@ -82,13 +83,14 @@ pub fn refresh(window: &WebviewWindow, focus: bool) -> tauri::Result<()> {
     let Some(controls) = window.try_state::<Controls>() else {
         return Ok(());
     };
+    let alerts = window.state::<Mutex<Alerts>>().lock().unwrap().enabled;
     let pinned = window.is_always_on_top()?;
     controls.pin.set_checked(pinned)?;
     let layout = controls.placement.lock().unwrap().mode.name();
     let (shortcut, tray) = (controls.shortcut, controls.tray);
     // Only fixed layout names and boolean flags cross into the renderer.
     window.eval(format!(
-        "window.dispatchEvent(new CustomEvent('nexus:desktop-state',{{detail:{{layout:'{layout}',pinned:{pinned},shortcut:{shortcut},tray:{tray},focus:{focus}}}}}));"
+        "window.dispatchEvent(new CustomEvent('nexus:desktop-state',{{detail:{{layout:'{layout}',pinned:{pinned},shortcut:{shortcut},tray:{tray},alerts:{alerts},focus:{focus}}}}}));"
     ))
 }
 
@@ -105,6 +107,11 @@ fn apply(window: &WebviewWindow, action: &str) -> tauri::Result<()> {
                 window.minimize()
             }
         }
+        "alerts" => window
+            .state::<Mutex<Alerts>>()
+            .lock()
+            .unwrap()
+            .toggle(window.app_handle())?,
         "pin" => window.set_always_on_top(!window.is_always_on_top()?)?,
         "left" => position(window, Layout::Left, &controls)?,
         "right" => position(window, Layout::Right, &controls)?,
@@ -198,6 +205,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         })
         .is_ok();
     let tray = tray(app, &pin, shortcut).is_ok();
+    app.manage(Alerts::load(app));
     app.manage(Controls {
         placement: Mutex::default(),
         pin,

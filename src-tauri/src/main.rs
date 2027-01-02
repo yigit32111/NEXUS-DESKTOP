@@ -1,5 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod desktop;
+#[cfg(any(windows, test))]
+mod layout;
 #[cfg(any(windows, test))]
 mod policy;
 #[cfg(windows)]
